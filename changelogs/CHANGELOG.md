@@ -6,9 +6,9 @@ features:
 
 - Added additional employee emails with admin editing, duplicate checks in the form, search, and copying.
 - Employees can browse office maps and employee lists by office and room, filter colleagues with configurable search or by selecting a workplace, open a colleague's map without changing list filters, and view employee details even for rooms without a map. Administrators can mark primary offices; the maps page initially selects the first marked active office, or leaves the office filter empty when none are marked.
-- Added annual resource planning by project and workstream, with data entry, analytics, period locking, change history, conflict protection, cell comments, Excel export, and a project setting requiring workstream selection.
+- Added annual resource planning by project and workstream, with data entry, analytics, period locking, change history, conflict protection, cell comments, Excel export, and a project setting requiring workstream selection. Workstreams have a separate management table with individual editing, reversible archiving, and audit history.
 - Added a read-only external API for employees, avatars, projects, overtime, and allocations, using email and configurable external keys, Bearer authentication, acting-user permissions, and OpenAPI documentation.
-- Employee Excel exports include a separate Children worksheet; Skype is no longer exported.
+- Employee Excel exports offer basic work and contact information, department and business account filters, and optional additional employee details (including full birth dates), passport data, and children with a separate worksheet. Optional groups are off by default; Skype is no longer exported.
 - Added a notification inbox and Yandex Messenger delivery.
 - Current-project transfers support approval by an eligible manager; regular employees cannot change their project directly.
 - Manager assignments on projects, business accounts, and departments contribute to access scope alongside manual user access settings.
@@ -21,7 +21,7 @@ bugfix:
 
 technical:
 
-- Backend services require Java 25 and use Spring Boot 4. Building the web frontend requires Node.js 26 and npm 11.19.1.
+- Backend services require Java 25 and use Spring Boot 4.2 with Jackson 3 for application JSON. Building the web frontend requires Node.js 26 and npm 11.19.1.
 - Fixed security issues present in 1.3: Telegram API authentication could create a reusable web session, and file storage lacked filename protection and could modify files before authorization.
 
 

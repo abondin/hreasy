@@ -6,12 +6,10 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 import org.springframework.lang.Nullable;
 import ru.abondin.hreasy.platform.service.dto.SimpleDictDto;
-import ru.abondin.hreasy.platform.service.dto.ProjectWorkstreamDto;
 
 import org.springframework.lang.NonNull;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.List;
 
 /**
  * DTO object for CRUD operations with Project Dictionary
@@ -57,7 +55,6 @@ public class ProjectDto {
 
     private String info;
 
-    private List<ProjectWorkstreamDto> workstreams = List.of();
 
     @Data
     @NoArgsConstructor
@@ -92,7 +89,6 @@ public class ProjectDto {
 
         private String info;
 
-        @NotNull
-        private List<ProjectWorkstreamDto> workstreams;
     }
+
 }

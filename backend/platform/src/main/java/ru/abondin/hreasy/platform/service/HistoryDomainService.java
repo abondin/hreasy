@@ -1,7 +1,5 @@
 package ru.abondin.hreasy.platform.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.r2dbc.postgresql.codec.Json;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -12,6 +10,8 @@ import reactor.core.publisher.Mono;
 import ru.abondin.hreasy.platform.BusinessError;
 import ru.abondin.hreasy.platform.repo.history.HistoryEntry;
 import ru.abondin.hreasy.platform.repo.history.HistoryRepo;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.OffsetDateTime;
 
@@ -34,7 +34,8 @@ public class HistoryDomainService {
         SUPPORT_REQUEST("support_request"),
         JUNIOR_REGISTRY("junior_registry"),
         JUNIOR_REGISTRY_REPORT("junior_registry_report"),
-        PROJECT_TRANSFER_REQUEST("project_transfer_request");
+        PROJECT_TRANSFER_REQUEST("project_transfer_request"),
+        PROJECT_WORKSTREAM("project_workstream");
         private final String type;
     }
 
@@ -53,7 +54,7 @@ public class HistoryDomainService {
             history.setEntityType(entityType.getType());
             history.setEntityValue(content);
             return repo.save(history);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             log.error("Unable to serialize entity for {}:{}", entityType, entityId);
             return Mono.error(new BusinessError("unexpected.history.serialization.error",
                     entityType.getType(), Integer.toString(entityId)));
