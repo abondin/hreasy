@@ -1,0 +1,122 @@
+name: Draft release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release version (X.Y.Z)
+        required: true
+        type: string
+      sha:
+        description: Full commit SHA from a successful CI push
+        required: true
+        type: string
+      branch:
+        description: Source branch (master or release/X.Y)
+        required: true
+        default: master
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: draft-release-${{ inputs.version }}
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      RELEASE_SHA: ${{ inputs.sha }}
+      RELEASE_BRANCH: ${{ inputs.branch }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+
+      - name: Verify release inputs and download CI artifacts
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] ||
+            { echo 'Expected a release version in X.Y.Z format.' >&2; exit 1; }
+          [[ "$RELEASE_BRANCH" == master || "$RELEASE_BRANCH" == "release/${VERSION%.*}" ]] ||
+            { echo 'Choose master or the release branch matching the major and minor version.' >&2; exit 1; }
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ && "$(git rev-parse HEAD)" == "$RELEASE_SHA" ]] ||
+            { echo 'Expected the full release commit SHA.' >&2; exit 1; }
+          jq -e --arg version "$VERSION" '.version == $version' web/package.json >/dev/null ||
+            { echo 'The commit must contain the requested release version.' >&2; exit 1; }
+
+          run_id=$(gh run list --workflow main.yml --branch "$RELEASE_BRANCH" --event push \
+            --commit "$RELEASE_SHA" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty')
+          [[ -n "$run_id" ]] ||
+            { echo "No successful $RELEASE_BRANCH push CI run for this SHA." >&2; exit 1; }
+
+          echo "CI_RUN_ID=$run_id" >> "$GITHUB_ENV"
+          gh run download "$run_id" --name backend-image-digests --name web-image-digest \
+            --dir "$RUNNER_TEMP/release-images"
+
+      - name: Create release notes
+        run: |
+          set -euo pipefail
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v version="$VERSION" '
+            /^## / {
+              if (found) exit
+              found = $2 == version && $0 ~ / \([0-9]{4}-[0-9]{2}-[0-9]{2}\)$/
+              next
+            }
+            found && NF { content = 1 }
+            found { print }
+            END { if (!content) exit 1 }
+          ' changelogs/CHANGELOG.md > "$notes" ||
+            { echo 'A dated changelog section with release notes is required.' >&2; exit 1; }
+
+          cd "$RUNNER_TEMP/release-images"
+          printf '\n## Container images\n\n' >> "$notes"
+          for component in platform notify-ms telegram web; do
+            case "$component" in
+              notify-ms) image=hreasynotifyms ;;
+              *) image="hreasy$component" ;;
+            esac
+            if [[ "$component" == web ]]; then
+              digest=$(cat web-image-digest/web-image.digest)
+            else
+              digest=$(cat "backend-image-digests/$component/target/jib-image.digest")
+            fi
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] ||
+              { echo "Invalid image digest for $component." >&2; exit 1; }
+            printf -- '- `docker.io/abondin/%s@%s`\n' "$image" "$digest" >> "$notes"
+          done
+          printf '\n[CI run](%s/%s/actions/runs/%s) for commit `%s`.\n' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$CI_RUN_ID" "$RELEASE_SHA" >> "$notes"
+
+      - name: Create tag and draft release
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "A release already exists for $tag." >&2
+            exit 1
+          fi
+
+          tag_ref="refs/tags/$tag"
+          remote_tag=$(git ls-remote --refs origin "$tag_ref")
+          if [[ -n "$remote_tag" ]]; then
+            git fetch origin "$tag_ref:$tag_ref"
+            [[ "$(git rev-parse "$tag_ref^{commit}")" == "$RELEASE_SHA" ]] ||
+              { echo "$tag already points to a different commit." >&2; exit 1; }
+          else
+            git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              tag -a "$tag" "$RELEASE_SHA" -m "HR Easy $VERSION"
+            git push origin "$tag_ref"
+          fi
+
+          gh release create "$tag" --draft --verify-tag --title "HR Easy $VERSION" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"
