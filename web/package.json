@@ -40,7 +40,7 @@
     "vuetify": "4.3.4"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.0",
     "@tsconfig/node26": "26.0.2",
     "@types/markdown-it": "^14.2.0",
     "@types/markdown-it-emoji": "^3.0.1",
