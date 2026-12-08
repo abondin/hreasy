@@ -5,7 +5,8 @@
 features:
 
 - Personal vacation planning shows the saved duration and available withdrawal action for each request. The date picker marks non-working days, and requests must start and end within the selected planning year.
-- The vacation summary uses the active filters and opens the records behind each employee's totals in a side panel, with editing for authorized users.
+- Vacations open on the employee summary. The summary uses the active filters and shows the records behind each employee's totals in a side panel, where authorized users can edit records or add a vacation for that employee.
+- The vacation timeline retains its zoom and date position while filtering or switching tabs, and opens a vacation directly from its bar.
 
 - Added an About dialog with the Web and Platform versions and build numbers.
 - Added additional employee emails with admin editing, duplicate checks in the form, search, and copying.

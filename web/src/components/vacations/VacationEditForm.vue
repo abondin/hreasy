@@ -121,6 +121,7 @@ const props = defineProps<{
   allEmployees: Dict[];
   daysNotIncludedInVacations: string[];
   defaultYear?: number;
+  defaultEmployee?: Dict;
 }>();
 
 const emit = defineEmits<{ (event: "close"): void }>();
@@ -154,7 +155,7 @@ const employeeOptions = computed(() => {
       id: props.input.employee,
       name: props.input.employeeDisplayName,
     }
-    : null;
+    : props.defaultEmployee;
   const withCurrent = withCurrentOptionById(props.allEmployees, currentEmployee);
   return withArchivedOptionById(withCurrent, form.employeeId ?? null, (id) => ({
     id,
@@ -170,7 +171,7 @@ function resetForm() {
   form.isNew = true;
   form.id = undefined;
   form.year = baseYear;
-  form.employeeId = undefined;
+  form.employeeId = props.defaultEmployee?.id;
   form.startDate = defaultStart ? formatDateOnly(defaultStart) : "";
   form.endDate = "";
   form.plannedStartDate = "";

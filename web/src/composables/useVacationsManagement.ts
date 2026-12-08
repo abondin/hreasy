@@ -29,7 +29,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
   const canEditVacations = computed(() => permissions.canEditAllVacations());
   const canExportVacations = computed(() => permissions.canExportAllVacations());
 
-  const selectedTab = ref(0);
+  const selectedTab = ref(1);
   const allYears = getDefaultYears();
   const selectedYear = ref(new Date().getFullYear());
 
@@ -90,7 +90,10 @@ export function useVacationsManagement(t: ComposerTranslation) {
     })),
   );
 
-  const filteredItems = computed(() => vacations.value.filter(filterItem));
+  const timelineItems = computed(() => vacations.value.filter(filterItem));
+  const filteredItems = computed(() =>
+    timelineItems.value.filter((item) => isDateInRange(item.startDate, filter.selectedDates)),
+  );
   const filteredSummaryItems = computed(() =>
     employeeVacationSummaryMapper.map(filteredItems.value),
   );
@@ -182,8 +185,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
     filtered =
       filtered &&
       (filter.selectedStatuses.length === 0 ||
-        filter.selectedStatuses.includes(item.status)) &&
-      isDateInRange(item.startDate, filter.selectedDates);
+        filter.selectedStatuses.includes(item.status));
 
     filtered = filtered && matchesSearch(
       filter.search,
@@ -215,11 +217,6 @@ export function useVacationsManagement(t: ComposerTranslation) {
       return allStatuses.value;
     }
     return allStatuses.value.filter((status) => status.value !== "REQUESTED");
-  }
-
-  function timeLineYearChanged(year: number) {
-    selectedYear.value = year;
-    fetchData(true).catch(() => undefined);
   }
 
   async function copyToClipboard(vacation: Vacation | null) {
@@ -269,11 +266,11 @@ export function useVacationsManagement(t: ComposerTranslation) {
     snackbarNotification,
     snackbarMessage,
     filteredItems,
+    timelineItems,
     filteredSummaryItems,
     fetchData,
     exportToExcel,
     statusesForForm,
-    timeLineYearChanged,
     copyToClipboard,
     init,
   };

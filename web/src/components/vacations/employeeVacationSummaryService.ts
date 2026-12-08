@@ -90,6 +90,6 @@ export const employeeVacationSummaryMapper = {
       result.push(summary);
     });
 
-    return result;
+    return result.sort((a, b) => a.employeeDisplayName.localeCompare(b.employeeDisplayName, "ru"));
   },
 };

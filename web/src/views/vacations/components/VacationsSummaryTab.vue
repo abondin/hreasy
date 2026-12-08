@@ -41,6 +41,9 @@
     >
       <v-toolbar density="comfortable" border="b">
         <v-toolbar-title>{{ selectedEmployee?.employeeDisplayName }}</v-toolbar-title>
+        <v-btn v-if="canEdit && selectedEmployee" icon="mdi-plus" variant="text" color="primary"
+          :aria-label="t('Добавить отпуск')"
+          @click="emit('add', { id: selectedEmployee.employee, name: selectedEmployee.employeeDisplayName })" />
         <v-btn icon="mdi-close" variant="text" :aria-label="t('Закрыть')" @click="detailsOpen = false" />
       </v-toolbar>
       <v-table v-if="vacations.length" density="compact">
@@ -82,6 +85,7 @@ import { formatDate } from "@/lib/datetime";
 import { extractDataTableRow } from "@/lib/data-table";
 import type { EmployeeVacationSummary } from "@/components/vacations/employeeVacationSummaryService";
 import type { Vacation } from "@/services/vacation.service";
+import type { Dict } from "@/services/employee.service";
 
 const props = defineProps<{
   loading: boolean;
@@ -91,7 +95,7 @@ const props = defineProps<{
   items: EmployeeVacationSummary[];
 }>();
 
-const emit = defineEmits<{ edit: [vacation: Vacation] }>();
+const emit = defineEmits<{ add: [employee: Dict]; edit: [vacation: Vacation] }>();
 const { t } = useI18n();
 const { width } = useDisplay();
 const detailsOpen = ref(false);
