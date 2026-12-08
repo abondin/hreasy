@@ -201,28 +201,31 @@
       <v-card :title="t('Экспорт сотрудников')">
         <v-card-text>
           <v-alert v-if="exportError" type="error" variant="tonal" class="mb-3">{{ exportError }}</v-alert>
-          <h3 class="text-subtitle-1 mb-3">{{ t('Фильтрация') }}</h3>
+          <v-card-subtitle tag="h3" class="pa-0 mb-2">{{ t('Фильтрация') }}</v-card-subtitle>
           <v-autocomplete v-model="exportDepartmentIds" :items="departments" item-title="name" item-value="id"
             :label="t('Подразделение')" :disabled="exportLoading" multiple chips closable-chips clearable
-            variant="outlined" density="compact" hide-details class="mb-4" />
+            variant="outlined" density="compact" hide-details class="mb-2" />
           <v-autocomplete v-model="exportBaIds" :items="businessAccounts" item-title="name" item-value="id"
             :label="t('Бизнес Аккаунт')" :disabled="exportLoading" multiple chips closable-chips clearable
-            variant="outlined" density="compact" hide-details class="mb-4" />
-          <v-checkbox v-model="exportHideDismissed" :disabled="exportLoading" hide-details
+            variant="outlined" density="compact" hide-details class="mb-2" />
+          <v-checkbox v-model="exportHideDismissed" :disabled="exportLoading" density="compact" hide-details
             :label="t('Скрыть уволенных')" />
-          <v-divider class="my-4" />
-          <h3 class="text-subtitle-1 mb-2">{{ t('Состав выгрузки') }}</h3>
-          <v-checkbox :model-value="true" disabled hide-details :label="t('Основная информация')" />
-          <v-checkbox v-model="includeAdditional" :disabled="exportLoading" hide-details
+          <v-divider class="my-3" />
+          <v-card-subtitle tag="h3" class="pa-0 mb-2">{{ t('Состав выгрузки') }}</v-card-subtitle>
+          <v-checkbox :model-value="true" disabled density="compact" hide-details :label="t('Основная информация')" />
+          <v-checkbox v-model="includeAdditional" :disabled="exportLoading" density="compact" hide-details
             :label="t('Дополнительные сведения о сотрудниках')" />
-          <v-checkbox v-model="includePassport" :disabled="exportLoading" hide-details
+          <v-checkbox v-model="includePassport" :disabled="exportLoading" density="compact" hide-details
             :label="t('Паспортные данные и адрес регистрации')" />
-          <v-checkbox v-model="includeKids" :disabled="exportLoading" hide-details :label="t('Сведения о детях')" />
+          <v-checkbox v-model="includeKids" :disabled="exportLoading" density="compact" hide-details
+            :label="t('Сведения о детях')" />
         </v-card-text>
         <v-card-actions>
           <v-spacer />
           <v-btn :disabled="exportLoading" @click="exportDialog = false">{{ t('Отмена') }}</v-btn>
-          <v-btn color="primary" :loading="exportLoading" @click="downloadExport">{{ t('Скачать Excel') }}</v-btn>
+          <v-btn color="primary" variant="tonal" :loading="exportLoading" @click="downloadExport">
+            {{ t('Скачать Excel') }}
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
