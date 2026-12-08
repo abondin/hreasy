@@ -87,7 +87,7 @@
           {{ t("Запланировать отпуск на X год", { year: requestAction.formData.year }) }}
         </v-card-title>
         <v-card-text>
-          <request-vacations-form-fields :data="requestAction" :calendar-events="calendarEvents" />
+          <request-vacations-form-fields :data="requestAction" :non-working-days="nonWorkingDays" />
           <v-alert
             v-if="requestError"
             type="error"
@@ -166,7 +166,7 @@ const vacations = ref<MyVacation[]>([]);
 const openedPeriods = ref<VacPlanningPeriod[]>([]);
 const requestAction = useRequestVacationAction();
 const { daysNotIncludedInVacations, loadDaysNotIncluded } = useVacationsDictionaries();
-const calendarEvents = ref<Record<string, string>>({});
+const nonWorkingDays = ref<string[]>([]);
 const loadError = ref("");
 const requestDialogOpen = computed({
   get: () => requestAction.open.value,
@@ -210,12 +210,9 @@ async function openRequestDialog(year: number) {
   loading.value = true;
   loadError.value = "";
   try {
-    const [nonWorkingDays] = await Promise.all([fetchNotWorkingDays(year), loadDaysNotIncluded([year])]);
+    const [days] = await Promise.all([fetchNotWorkingDays(year), loadDaysNotIncluded([year])]);
     const holidays = daysNotIncludedInVacations.value.filter((day) => day.startsWith(`${year}-`));
-    calendarEvents.value = Object.fromEntries([
-      ...nonWorkingDays.map((day) => [day, "info"]),
-      ...holidays.map((day) => [day, "warning"]),
-    ]);
+    nonWorkingDays.value = days;
     requestAction.setDaysNotIncluded(holidays);
     requestAction.openRequestVacationDialog(year);
   } catch (error) {

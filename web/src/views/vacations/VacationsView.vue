@@ -243,7 +243,9 @@
               :loading="loading"
               :headers="summaryHeaders"
               :items="filteredSummaryItems"
-              :on-row-click="onSummaryRowClick"
+              :can-edit="canEditVacations"
+              :editing="vacationDialog"
+              @edit="openVacationDialog"
             />
 
             <VacationsTimelineTab
@@ -294,7 +296,6 @@ import CollapsedSelectionContent from "@/components/shared/CollapsedSelectionCon
 import MyDateRangeComponent from "@/components/shared/MyDateRangeComponent.vue";
 import SearchTextField from "@/components/shared/SearchTextField.vue";
 import VacationEditForm from "@/components/vacations/VacationEditForm.vue";
-import type { EmployeeVacationSummary } from "@/components/vacations/employeeVacationSummaryService";
 import VacationsListTab from "@/views/vacations/components/VacationsListTab.vue";
 import VacationsSummaryTab from "@/views/vacations/components/VacationsSummaryTab.vue";
 import VacationsTimelineTab from "@/views/vacations/components/VacationsTimelineTab.vue";
@@ -326,7 +327,6 @@ const {
   filteredSummaryItems,
   fetchData,
   exportToExcel,
-  selectEmployee,
   statusesForForm,
   timeLineYearChanged,
   copyToClipboard,
@@ -390,17 +390,6 @@ function onVacationRowClick(
     return;
   }
   openVacationDialog(row);
-}
-
-function onSummaryRowClick(
-  _event: Event,
-  payload: unknown,
-) {
-  const row = extractRow<EmployeeVacationSummary>(payload);
-  if (!row) {
-    return;
-  }
-  selectEmployee(row);
 }
 
 function getFilterSelectionLabel(item: unknown): string {

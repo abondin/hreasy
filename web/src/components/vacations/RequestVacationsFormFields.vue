@@ -9,37 +9,47 @@
       v-model="pickerRange"
       :min="`${data.formData.year}-01-01`"
       :max="`${data.formData.year}-12-31`"
-      :events="calendarEvents"
+      :events="nonWorkingDays"
+      event-color="info"
       multiple="range"
+      hide-header
       :first-day-of-week="1"
       show-adjacent-months
       width="100%"
       max-width="100%"
     />
-    <div class="d-flex flex-wrap ga-2">
-      <v-chip size="small" variant="tonal" color="info">{{ t("Нерабочий день") }}</v-chip>
-      <v-chip size="small" variant="tonal" color="warning">{{ t("Праздник вне расчёта отпуска") }}</v-chip>
-    </div>
-    <div class="text-body-2">
-      <span v-if="formattedDates" class="text-medium-emphasis">
-        {{ formattedDates }}
+    <div class="d-flex align-center ga-2 text-body-2">
+      <span v-if="formattedDates" class="text-medium-emphasis"
+        :class="!manualDays && daysNumber > 28 ? 'text-warning' : undefined">
+        {{ formattedDates }}<template v-if="!manualDays"> ({{ t("vacationDayCount", daysNumber) }})</template>
       </span>
       <span v-else class="text-error">
         {{ t("Выберите даты") }}
       </span>
+      <v-tooltip :text="t('Выходной или нерабочий день')" location="top" open-on-click>
+        <template #activator="{ props: tooltipProps }">
+          <v-btn v-bind="tooltipProps" icon="mdi-information-outline" color="info"
+            variant="text" density="compact" size="x-small" :aria-label="t('Обозначения календаря')" />
+        </template>
+      </v-tooltip>
     </div>
 
     <div
-        class="text-body-2 mt-2"
-        :class="{ 'text-warning': formattedDates && data.formData.daysNumber > 28 }"
+        v-if="manualDays"
+        class="text-body-2 text-no-wrap"
+        :class="{ 'text-warning': daysMismatch || (formattedDates && daysNumber > 28) }"
+        aria-live="polite"
     >
-      {{ t(manualDays ? "Дней в заявке (вручную)" : "Количество дней отпуска") }}:
-      {{ formattedDates ? data.formData.daysNumber : "—" }}
-    </div>
-    <div v-if="manualDays && formattedDates" class="text-body-2 text-medium-emphasis">
-      {{ t("По календарю для этих дат: {days}. Сверьте ручное значение.", {
-        days: data.calculatedDaysNumber(),
-      }) }}
+      <template v-if="daysMismatch">
+        {{ t("По календарю: {calculated} · Вручную: {entered}", {
+          calculated: calculatedDays,
+          entered: daysNumber,
+        }) }}
+      </template>
+      <template v-else>
+        {{ t("Дней в заявке (вручную)") }}:
+        {{ formattedDates ? daysNumber : "—" }}
+      </template>
     </div>
 
     <v-checkbox
@@ -79,7 +89,7 @@ import { addDays, formatDateOnly, parseDateOnly } from "@/lib/vacation-dates";
 
 const props = defineProps<{
   data: RequestVacationAction;
-  calendarEvents: Record<string, string>;
+  nonWorkingDays: string[];
 }>();
 
 const {t} = useI18n();
@@ -94,6 +104,7 @@ watch(
 );
 
 const formattedDates = computed(() => props.data.formattedDates());
+const calculatedDays = computed(() => props.data.calculatedDaysNumber());
 const manualDays = computed({
   get: () => props.data.daysNumberSetManually.value,
   set: (value: boolean | null) => {
@@ -106,6 +117,9 @@ const daysNumber = computed({
     props.data.setDaysNumber(value);
   },
 });
+const daysMismatch = computed(() =>
+  manualDays.value && calculatedDays.value !== null && calculatedDays.value !== daysNumber.value,
+);
 const notes = computed({
   get: () => props.data.formData.notes,
   set: (value: string) => {

@@ -1,9 +1,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import type { ComposerTranslation } from "vue-i18n";
-import {
-  employeeVacationSummaryMapper,
-  type EmployeeVacationSummary,
-} from "@/components/vacations/employeeVacationSummaryService";
+import { employeeVacationSummaryMapper } from "@/components/vacations/employeeVacationSummaryService";
 import { errorUtils } from "@/lib/errors";
 import { formatDate } from "@/lib/datetime";
 import {
@@ -95,7 +92,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
 
   const filteredItems = computed(() => vacations.value.filter(filterItem));
   const filteredSummaryItems = computed(() =>
-    employeeVacationSummaryMapper.map(vacations.value).filter(filterItem),
+    employeeVacationSummaryMapper.map(filteredItems.value),
   );
 
   watch(selectedYear, () => {
@@ -150,7 +147,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
     filter.selectedDates = [start, end];
   }
 
-  function filterItem(item: Vacation | EmployeeVacationSummary) {
+  function filterItem(item: Vacation) {
     const employee = employeeDirectory.value.find((employeeItem) => employeeItem.id === item.employee);
     let filtered = true;
     filtered =
@@ -182,13 +179,11 @@ export function useVacationsManagement(t: ComposerTranslation) {
             filter.selectedProjectRoles.includes(item.employeeCurrentProject.role),
         ));
 
-    if ("status" in item) {
-      filtered =
-        filtered &&
-        (filter.selectedStatuses.length === 0 ||
-          filter.selectedStatuses.includes(item.status));
-      filtered = filtered && isDateInRange(item.startDate, filter.selectedDates);
-    }
+    filtered =
+      filtered &&
+      (filter.selectedStatuses.length === 0 ||
+        filter.selectedStatuses.includes(item.status)) &&
+      isDateInRange(item.startDate, filter.selectedDates);
 
     filtered = filtered && matchesSearch(
       filter.search,
@@ -213,11 +208,6 @@ export function useVacationsManagement(t: ComposerTranslation) {
     } finally {
       loading.value = false;
     }
-  }
-
-  function selectEmployee(item: { employeeDisplayName: string }) {
-    filter.search = item.employeeDisplayName;
-    selectedTab.value = 0;
   }
 
   function statusesForForm(vacation?: Vacation | null) {
@@ -282,7 +272,6 @@ export function useVacationsManagement(t: ComposerTranslation) {
     filteredSummaryItems,
     fetchData,
     exportToExcel,
-    selectEmployee,
     statusesForForm,
     timeLineYearChanged,
     copyToClipboard,

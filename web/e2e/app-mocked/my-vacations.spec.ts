@@ -39,17 +39,29 @@ test("employee can see request duration and withdraw it or plan within an open y
   await page.getByText(String(year), { exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(`Запланировать отпуск на ${year} год`)).toBeVisible();
+  await expect(dialog.getByText(/выбор даты|\d+ выбрано/i)).toHaveCount(0);
   await expect(dialog.locator(".v-date-picker-month__events")).toHaveCount(2);
+  await expect(dialog.locator(".v-date-picker-month__events .bg-info")).toHaveCount(2);
+  await dialog.getByRole("button", { name: "Обозначения календаря" }).hover();
+  await expect(page.getByRole("tooltip", { name: "Выходной или нерабочий день", exact: true })).toBeVisible();
+  await expect(dialog.locator(".v-date-picker-month__day")
+    .filter({ has: dialog.locator(`[data-v-date="${year}-01-09"]`) })
+    .locator(".v-date-picker-month__events")).toHaveCount(0);
   await expect(dialog.locator(".v-date-picker-month__day--adjacent button").first()).toBeDisabled();
 
   const manual = dialog.getByRole("checkbox", { name: "Скорректировать количество дней вручную" });
   await manual.check();
+  const mismatch = dialog.getByText(/^По календарю:/);
+  await expect(mismatch).toHaveCount(0);
+  const dialogSize = await dialog.locator(".v-card").evaluate(card => card.scrollHeight);
   await dialog.getByRole("slider").press("End");
+  await expect(mismatch).toBeVisible();
+  await expect.poll(async () => dialog.locator(".v-card").evaluate(card => card.scrollHeight)).toBe(dialogSize);
   await dialog.locator(`[data-v-date="${year}-01-20"]`).click();
   await expect(dialog.getByRole("button", { name: "Создать" })).toBeDisabled();
   await dialog.locator(`[data-v-date="${year}-01-24"]`).click();
-  await expect(dialog.getByText("Дней в заявке (вручную): 31")).toBeVisible();
-  await expect(dialog.getByText("По календарю для этих дат: 5. Сверьте ручное значение.")).toBeVisible();
+  await expect(mismatch).toHaveText("По календарю: 5 · Вручную: 31");
   await manual.uncheck();
-  await expect(dialog.getByText("Количество дней отпуска: 5")).toBeVisible();
+  await expect(dialog.getByText(`20.01.${year} - 24.01.${year} (5 дней)`, { exact: true })).toBeVisible();
+  await expect(mismatch).toHaveCount(0);
 });

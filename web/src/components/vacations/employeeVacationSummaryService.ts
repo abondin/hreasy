@@ -2,7 +2,7 @@ import type { CurrentProjectDict } from "@/services/employee.service";
 import type { Vacation, VacationStatus } from "@/services/vacation.service";
 import { parseDateOnly } from "@/lib/vacation-dates";
 
-const SUMMARY_STATUSES: VacationStatus[] = [
+const UPCOMING_STATUSES: VacationStatus[] = [
   "PLANNED",
   "TAKEN",
   "COMPENSATION",
@@ -17,6 +17,7 @@ export interface EmployeeVacationSummary {
   upcomingVacation?: Vacation;
   vacationsNumber: number;
   vacationsTotalDays: number;
+  vacations: Vacation[];
 }
 
 function isUpcoming(start?: string, end?: string): boolean {
@@ -71,18 +72,14 @@ export const employeeVacationSummaryMapper = {
         employeeDisplayName: base.employeeDisplayName,
         employeeCurrentProject: base.employeeCurrentProject,
         year: base.year,
-        vacationsNumber: 0,
-        vacationsTotalDays: 0,
+        vacationsNumber: employeeVacations.length,
+        vacationsTotalDays: employeeVacations.reduce((total, vacation) => total + (vacation.daysNumber || 0), 0),
+        vacations: employeeVacations,
         upcomingVacation: undefined,
       };
 
       employeeVacations.forEach((vacation) => {
-        if (!SUMMARY_STATUSES.includes(vacation.status)) {
-          return;
-        }
-        summary.vacationsNumber += 1;
-        summary.vacationsTotalDays += vacation.daysNumber || 0;
-        if (isUpcoming(vacation.startDate, vacation.endDate)) {
+        if (UPCOMING_STATUSES.includes(vacation.status) && isUpcoming(vacation.startDate, vacation.endDate)) {
           summary.upcomingVacation = pickUpcoming(
             summary.upcomingVacation,
             vacation,
