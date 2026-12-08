@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import webPackage from "../../package.json" with { type: "json" };
 import {
   appMockedEmployees,
   appMockedAuthorities,
@@ -30,6 +31,21 @@ async function navigateViaDrawer(page: Page, href: string): Promise<void> {
 }
 
 test.describe("App Mocked Employees Page", () => {
+  test("shows Web and Platform build information in the About dialog", async ({ page }) => {
+    await installUnhandledApiGuard(page);
+    await mockAppRouteAuth(page, appMockedAuthorities.employees);
+    await mockEmployeesDirectoryApi(page);
+    await page.route("**/api/v1/app-info", (route) => route.fulfill({
+      json: { version: "9.8.7", buildNumber: "12345" },
+    }));
+
+    await page.goto(appPath(routes.employees));
+    await page.getByTestId(selectors.aboutButton).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toContainText(webPackage.version);
+    await expect(dialog.getByText(/^9\.8\.7/)).toHaveText("9.8.7 · Сборка 12345");
+  });
+
   test("renders real app shell and keeps table scroll isolated from browser scroll", async ({ page }) => {
     await installUnhandledApiGuard(page);
     await mockAppRouteAuth(page, appMockedAuthorities.employees);

@@ -51,6 +51,7 @@ test.describe("App Mocked Vacations Overtimes Roundtrip", () => {
 
     await page.goto(appPath(routes.vacations), { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId(selectors.vacationsView)).toBeVisible();
+    await page.getByTestId(selectors.vacationsTabList).click();
 
     const table = page.getByTestId(selectors.vacationsListTable);
     await expect(table).toBeVisible();

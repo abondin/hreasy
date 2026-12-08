@@ -19,6 +19,7 @@
     <name>HR Easy Backend Parent</name>
 
     <properties>
+        <build.number>dev</build.number>
         <backend.version>1.4.0-SNAPSHOT</backend.version>
         <java.version>25</java.version>
         <lombok.version>1.18.48</lombok.version>

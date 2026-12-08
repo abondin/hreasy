@@ -3,7 +3,7 @@
     <VacationsTimeline
       :vacations="items"
       :year="year"
-      @year-navigation="emit('yearNavigation', $event)"
+      @select="emit('select', $event)"
     />
   </div>
 </template>
@@ -17,7 +17,5 @@ defineProps<{
   year: number;
 }>();
 
-const emit = defineEmits<{
-  (event: "yearNavigation", year: number): void;
-}>();
+const emit = defineEmits<{ select: [vacation: Vacation] }>();
 </script>

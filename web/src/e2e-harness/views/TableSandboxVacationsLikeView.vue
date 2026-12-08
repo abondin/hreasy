@@ -228,7 +228,8 @@
           :loading="false"
           :headers="summaryHeaders"
           :items="summaryRows"
-          :on-row-click="onSummaryRowClick"
+          :can-edit="false"
+          :editing="false"
         />
 
         <VacationsTimelineTab
@@ -236,7 +237,6 @@
           class="flex-grow-1 min-h-0"
           :items="filteredRows"
           :year="selectedYear"
-          @year-navigation="selectedYear = $event"
         />
       </TablePageCard>
     </div>
@@ -488,10 +488,6 @@ async function copyToClipboard(): Promise<void> {
 }
 
 function onVacationRowClick() {
-  return;
-}
-
-function onSummaryRowClick() {
   return;
 }
 

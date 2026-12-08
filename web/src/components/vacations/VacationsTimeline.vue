@@ -1,16 +1,23 @@
 <template>
   <div class="vacations-timeline">
+    <div class="d-flex flex-wrap align-center ga-3 px-2 pb-2 text-caption">
+      <span v-for="status in vacationStatuses" :key="status" class="d-inline-flex align-center ga-1">
+        <v-icon icon="mdi-circle" :color="getStatusColor(status)" size="x-small" />
+        {{ t(`VACATION_STATUS_ENUM.${status}`) }}
+      </span>
+      <span class="text-medium-emphasis">{{ t("Ctrl + колёсико — масштаб") }}</span>
+    </div>
     <div ref="timelineRef" class="timeline"></div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { onActivated, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { DataSet } from "vis-data";
 import { Timeline } from "vis-timeline/standalone";
-import type { DataGroup, DataItem, TimelineOptions } from "vis-timeline";
-import type { Vacation, VacationStatus } from "@/services/vacation.service";
+import type { DataGroup, DataItem, TimelineEventPropertiesResult, TimelineOptions } from "vis-timeline";
+import { vacationStatuses, type Vacation, type VacationStatus } from "@/services/vacation.service";
 import { formatDate } from "@/lib/datetime";
 import { addDays, getEndOfYear, getStartOfYear } from "@/lib/vacation-dates";
 
@@ -19,11 +26,11 @@ const props = defineProps<{
   year: number;
 }>();
 
-const emit = defineEmits<{ (event: "year-navigation", year: number): void }>();
+const emit = defineEmits<{ select: [vacation: Vacation] }>();
 
 const { t } = useI18n();
 const timelineRef = ref<HTMLElement | null>(null);
-const timeline = ref<Timeline | null>(null);
+const timeline = shallowRef<Timeline | null>(null);
 const items = new DataSet<DataItem>();
 const groups = new DataSet<DataGroup>();
 
@@ -37,6 +44,8 @@ function initTimeline() {
       a.content.localeCompare(b.content),
     start: getStartOfYear(props.year),
     end: getEndOfYear(props.year),
+    min: getStartOfYear(props.year),
+    max: getEndOfYear(props.year),
     editable: false,
     zoomable: true,
     zoomKey: "ctrlKey",
@@ -47,7 +56,12 @@ function initTimeline() {
     locale: "ru",
   };
   timeline.value = new Timeline(timelineRef.value, items, groups, options);
-  timeline.value.on("rangechanged", handleRangeChange);
+  timeline.value.on("click", ({ item }: TimelineEventPropertiesResult) => {
+    const vacation = props.vacations.find((entry) => entry.id === item);
+    if (vacation) {
+      emit("select", vacation);
+    }
+  });
   updateTimelineData();
 }
 
@@ -59,9 +73,6 @@ function updateTimelineData() {
   groups.clear();
   groups.add(createEmployeeGroups());
   items.add(createVacationItems());
-  timeline.value.setWindow(getStartOfYear(props.year), getEndOfYear(props.year), {
-    animation: false,
-  });
 }
 
 function createEmployeeGroups() {
@@ -80,8 +91,8 @@ function createEmployeeGroups() {
 }
 
 function createVacationItems() {
-  return props.vacations.map((vacation, index) => ({
-    id: index,
+  return props.vacations.map((vacation) => ({
+    id: vacation.id,
     group: vacation.employee,
     content: "",
     start: new Date(vacation.startDate),
@@ -89,6 +100,7 @@ function createVacationItems() {
       ? addDays(new Date(vacation.endDate), 1)
       : undefined,
     title: vacationTitle(vacation),
+    className: "cursor-pointer",
     style: `background-color: ${getStatusColor(vacation.status)}`,
   }));
 }
@@ -125,23 +137,11 @@ function getStatusColor(status: VacationStatus): string {
   }
 }
 
-function handleRangeChange() {
-  if (!timeline.value) {
-    return;
-  }
-  const window = timeline.value.getWindow();
-  const start = window.start as Date;
-  const end = window.end as Date;
-  const middle = new Date((start.getTime() + end.getTime()) / 2);
-  const middleYear = middle.getFullYear();
-  if (middleYear !== props.year) {
-    emit("year-navigation", middleYear);
-  }
-}
-
 onMounted(() => {
   initTimeline();
 });
+
+onActivated(() => timeline.value?.redraw());
 
 onBeforeUnmount(() => {
   if (timeline.value) {
@@ -150,11 +150,13 @@ onBeforeUnmount(() => {
   }
 });
 
-watch(
-  () => [props.vacations, props.year],
-  () => updateTimelineData(),
-  { deep: true },
-);
+watch(() => props.vacations, updateTimelineData);
+watch(() => props.year, (year) => {
+  const start = getStartOfYear(year);
+  const end = getEndOfYear(year);
+  timeline.value?.setOptions({ min: start, max: end });
+  timeline.value?.setWindow(start, end, { animation: false });
+});
 </script>
 
 <style>

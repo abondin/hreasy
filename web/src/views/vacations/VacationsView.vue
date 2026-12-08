@@ -15,9 +15,9 @@
 
     <template v-else>
       <v-tabs v-model="selectedTab" class="flex-shrink-0" data-testid="vacations-tabs">
-        <v-tab :value="0" data-testid="vacations-tab-list">{{ t("Все отпуска") }}</v-tab>
         <v-tab :value="1" data-testid="vacations-tab-summary">{{ t("Сводная по сотрудникам") }}</v-tab>
         <v-tab :value="2" data-testid="vacations-tab-timeline">{{ t("График отпусков") }}</v-tab>
+        <v-tab :value="0" data-testid="vacations-tab-list">{{ t("Все отпуска") }}</v-tab>
       </v-tabs>
 
       <div class="vacations-page-content mt-4 d-flex flex-column flex-grow-1 min-h-0">
@@ -243,28 +243,47 @@
               :loading="loading"
               :headers="summaryHeaders"
               :items="filteredSummaryItems"
-              :on-row-click="onSummaryRowClick"
+              :can-edit="canEditVacations"
+              :editing="vacationDialog"
+              @add="openVacationDialog(null, $event)"
+              @edit="openVacationDialog"
             />
 
-            <VacationsTimelineTab
-              v-else
-              class="flex-grow-1 min-h-0"
-              :items="filteredItems"
-              :year="selectedYear"
-              @year-navigation="timeLineYearChanged"
-            />
+            <KeepAlive>
+              <VacationsTimelineTab
+                v-if="selectedTab === 2"
+                class="flex-grow-1 min-h-0"
+                :items="timelineItems"
+                :year="selectedYear"
+                @select="openVacationDialog"
+              />
+            </KeepAlive>
 
           <v-dialog ref="initialFocusDialog1" @after-enter="focusDialog($refs.initialFocusDialog1)" v-model="vacationDialog" max-width="720">
             <vacation-edit-form
+              v-if="canEditVacations"
               ref="vacationEditForm"
               :all-employees="allEmployees"
               :all-statuses="statusesForForm(selectedVacation)"
               :all-years="allYears"
               :input="selectedVacation"
+              :default-employee="defaultVacationEmployee"
               :default-year="selectedYear"
               :days-not-included-in-vacations="daysNotIncludedInVacations"
               @close="handleVacationDialogClose"
             />
+            <v-card v-else-if="selectedVacation" :title="selectedVacation.employeeDisplayName">
+              <v-card-text>
+                <p>{{ formatDate(selectedVacation.startDate) }} - {{ formatDate(selectedVacation.endDate) }}</p>
+                <p>{{ t("Количество дней") }}: {{ selectedVacation.daysNumber }}</p>
+                <p>{{ t(`VACATION_STATUS_ENUM.${selectedVacation.status}`) }}</p>
+                <p v-if="selectedVacation.notes" class="mt-2">{{ selectedVacation.notes }}</p>
+              </v-card-text>
+              <v-card-actions>
+                <v-spacer />
+                <v-btn data-dialog-initial-focus @click="vacationDialog = false">{{ t("Закрыть") }}</v-btn>
+              </v-card-actions>
+            </v-card>
           </v-dialog>
 
           <v-snackbar v-model="snackbarNotification" timeout="5000">
@@ -294,12 +313,13 @@ import CollapsedSelectionContent from "@/components/shared/CollapsedSelectionCon
 import MyDateRangeComponent from "@/components/shared/MyDateRangeComponent.vue";
 import SearchTextField from "@/components/shared/SearchTextField.vue";
 import VacationEditForm from "@/components/vacations/VacationEditForm.vue";
-import type { EmployeeVacationSummary } from "@/components/vacations/employeeVacationSummaryService";
 import VacationsListTab from "@/views/vacations/components/VacationsListTab.vue";
 import VacationsSummaryTab from "@/views/vacations/components/VacationsSummaryTab.vue";
 import VacationsTimelineTab from "@/views/vacations/components/VacationsTimelineTab.vue";
 import { extractDataTableRow } from "@/lib/data-table";
+import { formatDate } from "@/lib/datetime";
 import { type Vacation } from "@/services/vacation.service";
+import type { Dict } from "@/services/employee.service";
 import { useVacationsManagement } from "@/composables/useVacationsManagement";
 
 const { t } = useI18n();
@@ -323,18 +343,18 @@ const {
   snackbarNotification,
   snackbarMessage,
   filteredItems,
+  timelineItems,
   filteredSummaryItems,
   fetchData,
   exportToExcel,
-  selectEmployee,
   statusesForForm,
-  timeLineYearChanged,
   copyToClipboard,
   init,
 } = useVacationsManagement(t);
 
 const vacationDialog = ref(false);
 const selectedVacation = ref<Vacation | null>(null);
+const defaultVacationEmployee = ref<Dict>();
 const vacationEditForm = ref<InstanceType<typeof VacationEditForm> | null>(null);
 const departmentOptions = computed(() => {
   const map = new Map<number, string>();
@@ -357,7 +377,7 @@ const businessAccountOptions = computed(() => {
 
 const filterBarItems = computed(() => [
   { id: "year", minWidth: 140, active: Boolean(selectedYear.value) },
-  { id: "date", minWidth: 320, active: filter.selectedDates.length > 0 },
+  ...(selectedTab.value === 2 ? [] : [{ id: "date", minWidth: 320, active: filter.selectedDates.length > 0 }]),
   { id: "search", minWidth: 380, active: filter.search.trim().length > 0, grow: true },
   { id: "status", minWidth: 260, active: filter.selectedStatuses.length > 0 },
   { id: "project", minWidth: 240, active: filter.selectedProjects.length > 0 },
@@ -368,8 +388,9 @@ const filterBarItems = computed(() => [
 
 init();
 
-function openVacationDialog(vacation: Vacation | null) {
+function openVacationDialog(vacation: Vacation | null, employee?: Dict) {
   selectedVacation.value = vacation;
+  defaultVacationEmployee.value = employee;
   vacationDialog.value = true;
   nextTick(() => {
     vacationEditForm.value?.resetForm();
@@ -390,17 +411,6 @@ function onVacationRowClick(
     return;
   }
   openVacationDialog(row);
-}
-
-function onSummaryRowClick(
-  _event: Event,
-  payload: unknown,
-) {
-  const row = extractRow<EmployeeVacationSummary>(payload);
-  if (!row) {
-    return;
-  }
-  selectEmployee(row);
 }
 
 function getFilterSelectionLabel(item: unknown): string {

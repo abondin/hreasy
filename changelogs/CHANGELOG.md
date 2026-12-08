@@ -4,6 +4,11 @@
 
 features:
 
+- Personal vacation planning shows the saved duration and available withdrawal action for each request. The date picker marks non-working days, and requests must start and end within the selected planning year.
+- Vacations open on the employee summary. The summary uses the active filters and shows the records behind each employee's totals in a side panel, where authorized users can edit records or add a vacation for that employee.
+- The vacation timeline retains its zoom and date position while filtering or switching tabs, and opens a vacation directly from its bar.
+
+- Added an About dialog with the Web and Platform versions and build numbers.
 - Added additional employee emails with admin editing, duplicate checks in the form, search, and copying.
 - Employees can browse office maps and employee lists by office and room, filter colleagues with configurable search or by selecting a workplace, open a colleague's map without changing list filters, and view employee details even for rooms without a map. Administrators can mark primary offices; the maps page initially selects the first marked active office, or leaves the office filter empty when none are marked.
 - Added annual resource planning by project and workstream, with data entry, analytics, period locking, change history, conflict protection, cell comments, Excel export, and a project setting requiring workstream selection. Workstreams have a separate management table with individual editing, reversible archiving, and audit history.

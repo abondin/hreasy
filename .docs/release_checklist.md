@@ -2,7 +2,7 @@
 
 ## 1. Prepare and merge the release PR
 
-- [ ] Run `node devops/prepare-release.mjs X.Y.Z` from the repository root. Review and commit the version changes for Maven, Web and service metadata.
+- [ ] Run `node devops/prepare-release.mjs X.Y.Z` from the repository root. Review and commit the Maven and Web version changes.
 - [ ] Finalize [CHANGELOG.md](../changelogs/CHANGELOG.md). Use a heading in the form `## X.Y.Z (YYYY-MM-DD)`. Include upgrade steps and compatibility changes.
 - [ ] Merge into `master` for the main release or into `release/X.Y` for a maintenance patch. Copy the full SHA from the successful push CI run on that branch. [CI workflow](../.github/workflows/main.yml)
 

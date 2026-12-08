@@ -1,9 +1,6 @@
 import { computed, reactive, ref, watch } from "vue";
 import type { ComposerTranslation } from "vue-i18n";
-import {
-  employeeVacationSummaryMapper,
-  type EmployeeVacationSummary,
-} from "@/components/vacations/employeeVacationSummaryService";
+import { employeeVacationSummaryMapper } from "@/components/vacations/employeeVacationSummaryService";
 import { errorUtils } from "@/lib/errors";
 import { formatDate } from "@/lib/datetime";
 import {
@@ -32,7 +29,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
   const canEditVacations = computed(() => permissions.canEditAllVacations());
   const canExportVacations = computed(() => permissions.canExportAllVacations());
 
-  const selectedTab = ref(0);
+  const selectedTab = ref(1);
   const allYears = getDefaultYears();
   const selectedYear = ref(new Date().getFullYear());
 
@@ -93,9 +90,12 @@ export function useVacationsManagement(t: ComposerTranslation) {
     })),
   );
 
-  const filteredItems = computed(() => vacations.value.filter(filterItem));
+  const timelineItems = computed(() => vacations.value.filter(filterItem));
+  const filteredItems = computed(() =>
+    timelineItems.value.filter((item) => isDateInRange(item.startDate, filter.selectedDates)),
+  );
   const filteredSummaryItems = computed(() =>
-    employeeVacationSummaryMapper.map(vacations.value).filter(filterItem),
+    employeeVacationSummaryMapper.map(filteredItems.value),
   );
 
   watch(selectedYear, () => {
@@ -150,7 +150,7 @@ export function useVacationsManagement(t: ComposerTranslation) {
     filter.selectedDates = [start, end];
   }
 
-  function filterItem(item: Vacation | EmployeeVacationSummary) {
+  function filterItem(item: Vacation) {
     const employee = employeeDirectory.value.find((employeeItem) => employeeItem.id === item.employee);
     let filtered = true;
     filtered =
@@ -182,13 +182,10 @@ export function useVacationsManagement(t: ComposerTranslation) {
             filter.selectedProjectRoles.includes(item.employeeCurrentProject.role),
         ));
 
-    if ("status" in item) {
-      filtered =
-        filtered &&
-        (filter.selectedStatuses.length === 0 ||
-          filter.selectedStatuses.includes(item.status));
-      filtered = filtered && isDateInRange(item.startDate, filter.selectedDates);
-    }
+    filtered =
+      filtered &&
+      (filter.selectedStatuses.length === 0 ||
+        filter.selectedStatuses.includes(item.status));
 
     filtered = filtered && matchesSearch(
       filter.search,
@@ -215,21 +212,11 @@ export function useVacationsManagement(t: ComposerTranslation) {
     }
   }
 
-  function selectEmployee(item: { employeeDisplayName: string }) {
-    filter.search = item.employeeDisplayName;
-    selectedTab.value = 0;
-  }
-
   function statusesForForm(vacation?: Vacation | null) {
     if (vacation && vacation.status === "REQUESTED") {
       return allStatuses.value;
     }
     return allStatuses.value.filter((status) => status.value !== "REQUESTED");
-  }
-
-  function timeLineYearChanged(year: number) {
-    selectedYear.value = year;
-    fetchData(true).catch(() => undefined);
   }
 
   async function copyToClipboard(vacation: Vacation | null) {
@@ -279,12 +266,11 @@ export function useVacationsManagement(t: ComposerTranslation) {
     snackbarNotification,
     snackbarMessage,
     filteredItems,
+    timelineItems,
     filteredSummaryItems,
     fetchData,
     exportToExcel,
-    selectEmployee,
     statusesForForm,
-    timeLineYearChanged,
     copyToClipboard,
     init,
   };

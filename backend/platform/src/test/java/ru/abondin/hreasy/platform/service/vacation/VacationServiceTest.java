@@ -21,6 +21,7 @@ import ru.abondin.hreasy.platform.service.DateTimeService;
 import ru.abondin.hreasy.platform.service.TestFixedDataTimeConfig;
 import ru.abondin.hreasy.platform.service.vacation.dto.VacationRequestDto;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 
 @ActiveProfiles({"test"})
@@ -78,6 +79,22 @@ class VacationServiceTest extends BaseServiceTest {
         StepVerifier.create(vacationService.requestVacation(auth, request))
                 .expectErrorMatches(error -> error instanceof BusinessError
                         && ((BusinessError) error).getCode().equals("errors.vacation.request.validation.start_date_in_past"))
+                .verify(MONO_DEFAULT_TIMEOUT);
+    }
+
+    @Test
+    @DisplayName("Employee cannot request vacation ending outside the planning year")
+    void rejectVacationRequestCrossingPlanningYear() {
+        int year = dateTimeService.now().getYear();
+        var request = new VacationRequestDto();
+        request.setYear(year);
+        request.setDaysNumber(2);
+        request.setStartDate(LocalDate.of(year, 12, 31));
+        request.setEndDate(LocalDate.of(year + 1, 1, 1));
+
+        StepVerifier.create(vacationService.requestVacation(auth, request))
+                .expectErrorMatches(error -> error instanceof BusinessError businessError
+                        && businessError.getCode().equals("errors.vacation.request.validation.outside_planning_year"))
                 .verify(MONO_DEFAULT_TIMEOUT);
     }
 }

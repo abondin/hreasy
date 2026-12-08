@@ -29,7 +29,7 @@ jobs:
           cache: maven
 
       - name: Build Backend
-        run: mvn -B install --file backend/pom.xml
+        run: mvn -B install --file backend/pom.xml -Dbuild.number="$GITHUB_RUN_NUMBER"
 
       - name: Publish Test Report
         if: ${{ always() }}
@@ -141,6 +141,8 @@ jobs:
         run: npm ci
 
       - name: Build web app
+        env:
+          VITE_BUILD_NUMBER: ${{ github.run_number }}
         run: npm run build
 
       - name: Run autonomous E2E suites
@@ -208,6 +210,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: web
+          build-args: VITE_BUILD_NUMBER=${{ github.run_number }}
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

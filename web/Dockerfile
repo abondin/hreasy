@@ -6,6 +6,7 @@ COPY package*.json ./
 RUN npm ci
 
 COPY . .
+ARG VITE_BUILD_NUMBER=dev
 RUN npm run build
 
 FROM nginx:alpine AS release

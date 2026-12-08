@@ -109,6 +109,10 @@ public class VacationService {
                     if (entry.getEndDate().isBefore(today)) {
                         return Mono.error(new BusinessError("errors.vacation.request.validation.end_date_in_past"));
                     }
+                    if (entry.getStartDate().getYear() != request.getYear()
+                            || entry.getEndDate().getYear() != request.getYear()) {
+                        return Mono.error(new BusinessError("errors.vacation.request.validation.outside_planning_year"));
+                    }
                     return vacationRepo.save(entry).flatMap(vacation -> {
                         var history = mapper.history(vacation);
                         history.setCreatedAt(now);
