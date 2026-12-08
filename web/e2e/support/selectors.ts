@@ -7,6 +7,7 @@ export const selectors = {
   loginSubmit: "login-submit",
   logoutButton: "logout-button",
   appTitle: "app-title",
+  aboutButton: "about-button",
   profileView: "profile-view",
   tableSandboxView: "table-sandbox-view",
   tableSandboxPlainView: "table-sandbox-plain-view",

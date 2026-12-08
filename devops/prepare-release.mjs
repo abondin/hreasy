@@ -38,9 +38,6 @@ for (const module of ['platform', 'notify-ms', 'telegram']) {
 }
 update('backend/parent/pom.xml', /(<backend\.version>)\d+\.\d+\.\d+(?:-SNAPSHOT)?(?=<\/backend\.version>)/g, version);
 
-for (const service of ['platform', 'notify-ms']) {
-  update(`backend/${service}/src/main/resources/application.yaml`, /(    version: ')\d+\.\d+\.\d+(?:-SNAPSHOT)?(?=')/g, version);
-}
 update('backend/platform/README.md', /(target\/platform-)\d+\.\d+\.\d+(?:-SNAPSHOT)?(?=-exec\.jar)/g, version);
 
 const packageVersion = /("version": ")\d+\.\d+\.\d+(?:-SNAPSHOT)?(?=")/g;

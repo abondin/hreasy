@@ -151,6 +151,7 @@
         <v-chip v-else class="mr-2" color="primary" variant="outlined">
           {{ displayName }}
         </v-chip>
+        <about-dialog />
         <v-btn variant="text" color="primary" data-testid="logout-button" @click="logout">
           {{ t("Выход") }}
         </v-btn>
@@ -172,6 +173,7 @@ import { computed, onMounted, ref } from "vue";
 import { RouterView, useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { useDisplay } from "vuetify";
+import AboutDialog from "@/components/shared/AboutDialog.vue";
 import NotificationsMenu from "@/components/notifications/NotificationsMenu.vue";
 import { useAuthStore } from "@/stores/auth";
 import { usePermissions } from "@/lib/permissions";

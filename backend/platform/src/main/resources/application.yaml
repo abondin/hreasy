@@ -13,7 +13,8 @@ info:
   app:
     name: 'HR Easy'
     description: 'HR platform for small IT companies'
-    version: '1.4.0-SNAPSHOT'
+    version: '@project.version@'
+    build-number: '@build.number@'
     site: https://github.com/abondin/hreasy
   author:
     name: Alexander Bondin
