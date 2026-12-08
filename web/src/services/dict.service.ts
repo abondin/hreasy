@@ -9,6 +9,11 @@ export interface OfficeDict extends DictItem {
   primaryOffice: boolean;
 }
 
+export async function fetchNotWorkingDays(year: number): Promise<string[]> {
+  const response = await http.get<string[]>(`v1/dict/calendar/not_working_days/${year}`);
+  return response.data;
+}
+
 export async function fetchDaysNotIncludedInVacations(
   years: number[],
 ): Promise<string[]> {

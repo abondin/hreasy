@@ -102,23 +102,21 @@ export function useRequestVacationAction() {
     if (start && end && end < start) {
       formData.dates = [formatDateOnly(end), formatDateOnly(start)];
     }
-    updateDaysNumber();
+    if (!daysNumberSetManually.value) {
+      updateDaysNumber();
+    }
   }
 
   function updateDaysNumber() {
-    if (formData.dates.length < 2) {
-      return;
+    const days = calculatedDaysNumber();
+    if (days !== null) {
+      formData.daysNumber = days;
     }
-    const start = formData.dates[0];
-    const end = formData.dates[1];
-    if (!start || !end) {
-      return;
-    }
-    formData.daysNumber = calculateVacationDays(
-      start,
-      end,
-      daysNotIncludedInVacations.value,
-    );
+  }
+
+  function calculatedDaysNumber(): number | null {
+    const [start, end] = formData.dates;
+    return start && end ? calculateVacationDays(start, end, daysNotIncludedInVacations.value) : null;
   }
 
   function formattedDates(): string {
@@ -185,6 +183,7 @@ export function useRequestVacationAction() {
     closeDialog,
     datesUpdated,
     formattedDates,
+    calculatedDaysNumber,
     updateDaysNumber,
     submit,
     setDates,

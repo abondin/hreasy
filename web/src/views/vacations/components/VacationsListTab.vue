@@ -9,7 +9,6 @@
     :no-data-text="t('Отсутствуют данные')"
     :headers="headers"
     :items="items"
-    :sort-by="[{ key: 'employeeDisplayName', order: 'asc' }]"
     density="compact"
     multi-sort
     hover

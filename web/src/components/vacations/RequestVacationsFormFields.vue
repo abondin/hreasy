@@ -2,17 +2,24 @@
   Form fields for requesting or updating planned vacations.
 -->
 <template>
-  <div class="vacation-request-fields">
+  <div class="d-flex flex-column ga-3">
     <v-date-picker
       tabindex="-1"
       data-dialog-initial-focus
       v-model="pickerRange"
+      :min="`${data.formData.year}-01-01`"
+      :max="`${data.formData.year}-12-31`"
+      :events="calendarEvents"
       multiple="range"
       :first-day-of-week="1"
       show-adjacent-months
       width="100%"
       max-width="100%"
     />
+    <div class="d-flex flex-wrap ga-2">
+      <v-chip size="small" variant="tonal" color="info">{{ t("Нерабочий день") }}</v-chip>
+      <v-chip size="small" variant="tonal" color="warning">{{ t("Праздник вне расчёта отпуска") }}</v-chip>
+    </div>
     <div class="text-body-2">
       <span v-if="formattedDates" class="text-medium-emphasis">
         {{ formattedDates }}
@@ -24,9 +31,15 @@
 
     <div
         class="text-body-2 mt-2"
-        :class="{ 'text-warning': data.formData.daysNumber > 28 }"
+        :class="{ 'text-warning': formattedDates && data.formData.daysNumber > 28 }"
     >
-      {{ t("Количество дней отпуска") }}: {{ data.formData.daysNumber }}
+      {{ t(manualDays ? "Дней в заявке (вручную)" : "Количество дней отпуска") }}:
+      {{ formattedDates ? data.formData.daysNumber : "—" }}
+    </div>
+    <div v-if="manualDays && formattedDates" class="text-body-2 text-medium-emphasis">
+      {{ t("По календарю для этих дат: {days}. Сверьте ручное значение.", {
+        days: data.calculatedDaysNumber(),
+      }) }}
     </div>
 
     <v-checkbox
@@ -66,6 +79,7 @@ import { addDays, formatDateOnly, parseDateOnly } from "@/lib/vacation-dates";
 
 const props = defineProps<{
   data: RequestVacationAction;
+  calendarEvents: Record<string, string>;
 }>();
 
 const {t} = useI18n();
@@ -185,11 +199,3 @@ function validateLength(value: string | null): true | string {
   return t("Не более N символов", {n: 255});
 }
 </script>
-
-<style scoped>
-.vacation-request-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-</style>

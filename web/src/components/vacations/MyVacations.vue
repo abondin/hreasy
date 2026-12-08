@@ -16,6 +16,7 @@
                   color="primary"
                   variant="outlined"
                   size="small"
+                  :loading="loading"
                   v-bind="{ ...menuProps, ...tooltipProps }"
                 >
                   {{ t("Запланировать") }}
@@ -28,7 +29,7 @@
             <v-list-item
               v-for="period in openedPeriods"
               :key="period.year"
-              @click="requestAction.openRequestVacationDialog(period.year)"
+              @click="openRequestDialog(period.year)"
             >
               <v-list-item-title>{{ period.year }}</v-list-item-title>
             </v-list-item>
@@ -54,12 +55,8 @@
         :no-data-text="t('Отсутствуют данные')"
         :headers="headers"
         :items="filteredVacations"
-        height="240"
+        :height="filteredVacations.length > 8 ? 360 : undefined"
         fixed-header
-        :sort-by="[
-          { key: 'startDate', order: 'asc' },
-          { key: 'endDate', order: 'asc' },
-        ]"
         density="compact"
       >
         <template v-slot:[`item.startDate`]="{ item }">
@@ -71,32 +68,15 @@
         <template v-slot:[`item.status`]="{ item }">
           {{ t(`VACATION_STATUS_ENUM.${item.status}`) }}
         </template>
-        <template v-slot:[`item.notes`]="{ item }">
-          <v-hover v-slot="{ isHovering, props: hoverProps }">
-            <div
-              v-bind="hoverProps"
-              class="d-flex justify-space-between align-center ga-2"
-            >
-              <span>{{ item.notes || "" }}</span>
-              <v-fade-transition>
-                <v-tooltip
-                  v-if="vacationCanBeRejected(item) && (isHovering || smAndDown)"
-                  location="bottom"
-                >
-                  <template #activator="{ props }">
-                    <v-btn
-                      v-bind="props"
-                      icon="mdi-delete"
-                      variant="text"
-                      size="x-small"
-                      @click.stop="openRejectDialog(item.id)"
-                    />
-                  </template>
-                  <span>{{ t("Отозвать") }}</span>
-                </v-tooltip>
-              </v-fade-transition>
-            </div>
-          </v-hover>
+        <template v-slot:[`item.actions`]="{ item }">
+          <v-btn
+            v-if="vacationCanBeRejected(item)"
+            variant="text"
+            size="small"
+            @click="openRejectDialog(item.id)"
+          >
+            {{ t("Отозвать") }}
+          </v-btn>
         </template>
       </HREasyTableBase>
     </v-card-text>
@@ -107,7 +87,7 @@
           {{ t("Запланировать отпуск на X год", { year: requestAction.formData.year }) }}
         </v-card-title>
         <v-card-text>
-          <request-vacations-form-fields :data="requestAction" />
+          <request-vacations-form-fields :data="requestAction" :calendar-events="calendarEvents" />
           <v-alert
             v-if="requestError"
             type="error"
@@ -126,7 +106,7 @@
           <v-btn
             color="primary"
             :loading="requestLoading"
-            :disabled="requestLoading"
+            :disabled="requestLoading || requestAction.formData.dates.length < 2"
             @click="submitRequest"
           >
             {{ t("Создать") }}
@@ -152,7 +132,6 @@
 <script setup lang="ts">
 import { focusDialog } from "@/lib/dialog-focus";
 import { computed, onMounted, ref } from "vue";
-import { useDisplay } from "vuetify";
 import { useI18n } from "vue-i18n";
 import RequestVacationsFormFields from "@/components/vacations/RequestVacationsFormFields.vue";
 import ConfirmDeleteDialog from "@/components/shared/ConfirmDeleteDialog.vue";
@@ -165,20 +144,21 @@ import {
   type VacPlanningPeriod,
 } from "@/services/vacation.service";
 import { formatDate } from "@/lib/datetime";
-import { getDefaultYears } from "@/lib/vacation-dates";
+import { fetchNotWorkingDays } from "@/services/dict.service";
 import { useRequestVacationAction } from "@/components/vacations/useRequestVacationAction";
 import { errorUtils } from "@/lib/errors";
 import { useVacationsDictionaries } from "@/components/vacations/useVacationsDictionaries";
 
 const { t } = useI18n();
-const { smAndDown } = useDisplay();
 
 const headers = computed(() => [
   { title: t("Год"), key: "year" },
   { title: t("Начало"), key: "startDate" },
   { title: t("Окончание"), key: "endDate" },
+  { title: t("Количество дней"), key: "daysNumber", align: "end" as const },
   { title: t("Статус"), key: "status" },
   { title: t("Примечание"), key: "notes" },
+  { title: "", key: "actions", sortable: false, align: "end" as const },
 ]);
 
 const loading = ref(false);
@@ -186,6 +166,7 @@ const vacations = ref<MyVacation[]>([]);
 const openedPeriods = ref<VacPlanningPeriod[]>([]);
 const requestAction = useRequestVacationAction();
 const { daysNotIncludedInVacations, loadDaysNotIncluded } = useVacationsDictionaries();
+const calendarEvents = ref<Record<string, string>>({});
 const loadError = ref("");
 const requestDialogOpen = computed({
   get: () => requestAction.open.value,
@@ -215,12 +196,28 @@ async function fetchData() {
   loading.value = true;
   loadError.value = "";
   try {
-    const periods = await openPlanningPeriods();
+    const [periods, data] = await Promise.all([openPlanningPeriods(), fetchMyVacations()]);
     openedPeriods.value = periods;
-    await loadDaysNotIncluded(getDefaultYears());
-    requestAction.setDaysNotIncluded(daysNotIncludedInVacations.value);
-    const data = await fetchMyVacations();
     vacations.value = data.filter((item) => item.startDate && item.endDate);
+  } catch (error) {
+    loadError.value = errorUtils.shortMessage(error);
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function openRequestDialog(year: number) {
+  loading.value = true;
+  loadError.value = "";
+  try {
+    const [nonWorkingDays] = await Promise.all([fetchNotWorkingDays(year), loadDaysNotIncluded([year])]);
+    const holidays = daysNotIncludedInVacations.value.filter((day) => day.startsWith(`${year}-`));
+    calendarEvents.value = Object.fromEntries([
+      ...nonWorkingDays.map((day) => [day, "info"]),
+      ...holidays.map((day) => [day, "warning"]),
+    ]);
+    requestAction.setDaysNotIncluded(holidays);
+    requestAction.openRequestVacationDialog(year);
   } catch (error) {
     loadError.value = errorUtils.shortMessage(error);
   } finally {

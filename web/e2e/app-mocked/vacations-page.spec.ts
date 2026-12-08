@@ -29,9 +29,15 @@ test.describe("App Mocked Vacations Page", () => {
     await expect(listTable).toBeVisible();
     await expectTableToScroll(listTable);
     await expectDocumentNotToScroll(page);
+    await expect(listTable.locator(".v-data-table-header__sort-badge")).toHaveCount(0);
+    await listTable.getByRole("columnheader", { name: "Начало", exact: true }).click();
+    await expect(listTable.getByRole("columnheader", { name: "Начало 1", exact: true }))
+      .toHaveAttribute("aria-sort", "ascending");
 
     await page.getByTestId(selectors.vacationsTabSummary).click();
-    await expect(page.getByTestId(selectors.vacationsSummaryTable)).toBeVisible();
+    const summaryTable = page.getByTestId(selectors.vacationsSummaryTable);
+    await expect(summaryTable).toBeVisible();
+    await expect(summaryTable.locator(".v-data-table-header__sort-badge")).toHaveCount(0);
 
     await page.getByTestId(selectors.vacationsTabTimeline).click();
     await expect(page.getByTestId(selectors.vacationsTabTimeline)).toHaveAttribute("aria-selected", "true");

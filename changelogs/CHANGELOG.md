@@ -4,6 +4,8 @@
 
 features:
 
+- Personal vacation planning shows the saved duration and available withdrawal action for each request. The date picker marks non-working days and holidays excluded from the duration, and requests must start and end within the selected planning year.
+
 - Added an About dialog with the Web and Platform versions and build numbers.
 - Added additional employee emails with admin editing, duplicate checks in the form, search, and copying.
 - Employees can browse office maps and employee lists by office and room, filter colleagues with configurable search or by selecting a workplace, open a colleague's map without changing list filters, and view employee details even for rooms without a map. Administrators can mark primary offices; the maps page initially selects the first marked active office, or leaves the office filter empty when none are marked.
