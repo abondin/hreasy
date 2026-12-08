@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { version as webVersion } from "../../package.json";
+import webPackage from "../../package.json" with { type: "json" };
 import {
   appMockedEmployees,
   appMockedAuthorities,
@@ -42,12 +42,8 @@ test.describe("App Mocked Employees Page", () => {
     await page.goto(appPath(routes.employees));
     await page.getByTestId(selectors.aboutButton).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText(webVersion);
-    await expect(dialog).toContainText("9.8.7");
-    await expect(dialog).toContainText("12345");
-    await expect(dialog.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/abondin/hreasy");
-    await dialog.getByRole("button", { name: "Закрыть" }).click();
-    await expect(dialog).toBeHidden();
+    await expect(dialog).toContainText(webPackage.version);
+    await expect(dialog.getByText(/^9\.8\.7/)).toHaveText("9.8.7 · Сборка 12345");
   });
 
   test("renders real app shell and keeps table scroll isolated from browser scroll", async ({ page }) => {

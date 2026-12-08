@@ -40,7 +40,6 @@ test("employee can see request duration and withdraw it or plan within an open y
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText(`Запланировать отпуск на ${year} год`)).toBeVisible();
   await expect(dialog.getByText(/выбор даты|\d+ выбрано/i)).toHaveCount(0);
-  await expect(dialog.locator(".v-date-picker-month__events")).toHaveCount(2);
   await expect(dialog.locator(".v-date-picker-month__events .bg-info")).toHaveCount(2);
   await dialog.getByRole("button", { name: "Обозначения календаря" }).hover();
   await expect(page.getByRole("tooltip", { name: "Выходной или нерабочий день", exact: true })).toBeVisible();

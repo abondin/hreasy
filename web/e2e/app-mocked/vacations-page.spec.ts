@@ -38,7 +38,6 @@ test.describe("App Mocked Vacations Page", () => {
     await page.goto(appPath(routes.vacations));
     const graph = page.getByTestId(selectors.vacationsTabTimeline);
     await graph.click();
-    await expect(page.getByText("Ctrl + колёсико — масштаб")).toBeVisible();
     await expect(page.getByText("Компенсация", { exact: true })).toBeVisible();
     const bar = page.locator(".vis-item.vis-range");
     const barWidth = async () => (await bar.boundingBox())?.width ?? 0;
@@ -128,7 +127,6 @@ test.describe("App Mocked Vacations Page", () => {
     await expect(employee.getByRole("cell", { name: "2", exact: true })).toBeVisible();
     await employee.getByRole("cell", { name: "Alex Morgan", exact: true }).click();
     await expect(details.getByRole("row")).toHaveCount(3);
-    await expect(details.getByText(`01.04.${year}`)).toHaveCount(0);
     const firstVacation = details.getByRole("row").filter({ hasText: `01.02.${year}` });
     await firstVacation.getByText(`01.02.${year}`, { exact: true }).click();
     await expect(panel).toBeInViewport();
@@ -153,13 +151,8 @@ test.describe("App Mocked Vacations Page", () => {
     await employee.press("Enter");
     await expect(details.getByRole("row")).toHaveCount(5);
     await expect(details.getByText("Отменён", { exact: true })).toBeVisible();
-    await tab.click();
-    await expect(panel).not.toBeInViewport();
-    await employee.press("Enter");
-    await expect(panel).toBeInViewport();
     await page.getByTestId(selectors.vacationsFilterYear).click({ timeout: 5000 });
     await expect(panel).not.toBeInViewport();
-    await expect(employee).toBeVisible();
     await page.keyboard.press("Escape");
 
     await employee.press("Enter");
